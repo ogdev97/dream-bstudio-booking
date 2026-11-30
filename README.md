@@ -29,7 +29,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm test` | Unit tests (Vitest) |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript checks |
 | `pnpm db:generate` | Create a migration after editing `src/db/schema.ts` |
-| `pnpm db:migrate` | Apply migrations to `DATABASE_URL` |
+| `pnpm db:migrate` | Apply migrations to `DATABASE_URL` (Vercel runs this automatically on every deploy via `vercel-build`) |
 | `pnpm db:studio` | Browse the database |
 
 ## Project layout
