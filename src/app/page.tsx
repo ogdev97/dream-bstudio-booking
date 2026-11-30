@@ -56,6 +56,10 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
                   <p className="text-sm text-muted">No times left on this day. Please pick another.</p>
                 )}
               </>
+            ) : available.size === 0 ? (
+              <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">
+                We&apos;re fully booked for the next 30 days. New times open every day, so please check back soon.
+              </p>
             ) : (
               <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">
                 Pick a highlighted day to see open times.

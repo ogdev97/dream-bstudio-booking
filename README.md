@@ -27,6 +27,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm dev` | Run the app locally |
 | `pnpm build` | Production build |
 | `pnpm test` | Unit tests (Vitest) |
+| `pnpm e2e` | End-to-end tests (Playwright): book a visit, then manage it in admin. Needs `E2E_DATABASE_URL` |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript checks |
 | `pnpm db:generate` | Create a migration after editing `src/db/schema.ts` |
 | `pnpm db:migrate` | Apply migrations to `DATABASE_URL` (Vercel runs this automatically on every deploy via `vercel-build`) |
@@ -58,3 +59,14 @@ To replace a lost key, run the script again and update `ADMIN_KEY_HASH`; this al
 ## Local database
 
 Any Postgres works locally (the app uses the `postgres` driver). In production use Neon's **pooled** connection string as `DATABASE_URL`.
+
+## End-to-end tests
+
+`pnpm e2e` builds the app, starts it against a **test** database, books a visit on the public page, then signs in to `/admin` and marks it arrived, cancels, restores and cancels it again. It runs on a desktop and a phone screen.
+
+```bash
+createdb dreamb_e2e
+E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/dreamb_e2e pnpm e2e
+```
+
+It writes real bookings, so never point `E2E_DATABASE_URL` at the production database. The test uses its own admin key, so your real key isn't needed.

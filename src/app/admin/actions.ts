@@ -13,6 +13,7 @@ import {
   setHourClosed,
   type BookingStatus,
 } from "@/db/admin-queries";
+import { isUniqueViolation } from "@/db/queries";
 import { keyMatchesHash } from "@/lib/admin-key";
 import { endSession, requireAdmin, startSession } from "@/lib/auth";
 import { isStudioDate } from "@/lib/admin-calendar";
@@ -55,7 +56,12 @@ export async function updateBookingStatus(formData: FormData) {
   const id = String(formData.get("id"));
   const status = String(formData.get("status")) as BookingStatus;
   if (!/^[0-9a-f-]{36}$/i.test(id) || !STATUSES.includes(status)) return;
-  await setBookingStatus(id, status);
+  try {
+    await setBookingStatus(id, status);
+  } catch (err) {
+    // Restoring a cancelled booking whose hour was rebooked hits the unique index: leave it cancelled.
+    if (!isUniqueViolation(err)) throw err;
+  }
   revalidatePath("/admin", "layout");
   revalidatePath("/");
 }
