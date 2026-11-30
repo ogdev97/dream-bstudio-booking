@@ -33,3 +33,13 @@ export function slotStart(date: StudioDate, hour: number): Date {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(new TZDate(y, m - 1, d, hour, 0, 0, TIMEZONE).getTime());
 }
+
+/** Format a UTC instant in Malaysia time, e.g. formatStudio(d, "EEEE, d MMMM"). */
+export function formatStudio(d: Date, pattern: string): string {
+  return format(new TZDate(d, TIMEZONE), pattern);
+}
+
+/** Midday of a studio date, handy for formatting the date itself. */
+export function studioNoon(date: StudioDate): Date {
+  return slotStart(date, 12);
+}
