@@ -1,9 +1,10 @@
 import { TZDate } from "@date-fns/tz";
 import { addDays, format } from "date-fns";
-import { SLOT_START_HOURS, TIMEZONE } from "./config";
+import { MAX_BOOKINGS_PER_DAY, SLOT_START_HOURS, TIMEZONE } from "./config";
 import { bookableRange, isBookableDate, slotStart, type StudioDate } from "./dates";
 
-export type SlotStatus = "free" | "booked" | "closed";
+/** "full": the hour is open, but the day already has MAX_BOOKINGS_PER_DAY bookings. */
+export type SlotStatus = "free" | "booked" | "closed" | "full";
 
 export type Slot = {
   hour: number;
@@ -27,8 +28,19 @@ export const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`
 export const studioDateOf = (d: Date): StudioDate =>
   format(new TZDate(d, TIMEZONE), "yyyy-MM-dd");
 
+/** Active bookings on a studio date. */
+export function bookingsOn(date: StudioDate, facts: DayFacts): number {
+  return facts.bookedStarts.filter((d) => studioDateOf(d) === date).length;
+}
+
+/** True once a day has reached the daily booking limit. */
+export function isDayFull(date: StudioDate, facts: DayFacts): boolean {
+  return bookingsOn(date, facts) >= MAX_BOOKINGS_PER_DAY;
+}
+
 /** All 12 slots of a day with their status. */
 export function daySlots(date: StudioDate, facts: DayFacts): Slot[] {
+  const full = isDayFull(date, facts);
   const closures = facts.closures.filter((c) => c.date === date);
   const wholeDayClosed = closures.some((c) => c.slotHour === null);
   const closedHours = new Set(closures.map((c) => c.slotHour));
@@ -39,6 +51,7 @@ export function daySlots(date: StudioDate, facts: DayFacts): Slot[] {
     let status: SlotStatus = "free";
     if (wholeDayClosed || closedHours.has(hour)) status = "closed";
     else if (booked.has(startsAt.getTime())) status = "booked";
+    else if (full) status = "full";
     return { hour, label: hourLabel(hour), startsAt, status };
   });
 }

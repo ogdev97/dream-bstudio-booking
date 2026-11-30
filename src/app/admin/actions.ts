@@ -18,6 +18,7 @@ import { keyMatchesHash } from "@/lib/admin-key";
 import { endSession, requireAdmin, startSession } from "@/lib/auth";
 import { isStudioDate } from "@/lib/admin-calendar";
 import { SLOT_START_HOURS } from "@/lib/config";
+import { getT } from "@/lib/locale";
 
 export type SignInState = { error?: string };
 
@@ -28,16 +29,17 @@ async function clientIp() {
 
 export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const ip = await clientIp();
+  const { t } = await getT();
   if ((await recentFailures(ip)) >= MAX_FAILURES) {
-    return { error: "Too many wrong keys. Please wait 10 minutes and try again." };
+    return { error: t.login.tooMany };
   }
   if (!process.env.ADMIN_KEY_HASH) {
-    return { error: "Admin sign-in isn't set up yet: ADMIN_KEY_HASH is missing on the server." };
+    return { error: t.login.notSetUp };
   }
   const key = String(formData.get("key") ?? "");
   if (!keyMatchesHash(key, process.env.ADMIN_KEY_HASH)) {
     await recordFailure(ip);
-    return { error: "That key isn't valid." };
+    return { error: t.login.invalid };
   }
   await clearFailures(ip);
   await startSession();

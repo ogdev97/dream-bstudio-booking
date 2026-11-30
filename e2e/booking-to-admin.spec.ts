@@ -34,7 +34,7 @@ test("a customer books a visit and the studio manages it in admin", async ({ pag
   await page.getByLabel("Phone number").fill("012-345 6789");
   await page.getByLabel("Instagram username").fill("@e2e.tester");
   await page.getByRole("button", { name: "Confirm booking" }).click();
-  await expect(page.getByText("You're booked!")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You're booked!" })).toBeVisible();
   await expect(page.getByText("+60123456789")).toBeVisible();
 
   // 3. The studio sees it in the day view.

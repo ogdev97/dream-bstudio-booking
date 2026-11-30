@@ -5,21 +5,28 @@ import { updateBookingStatus } from "../actions";
 import { getDayBookings, getRangeActivity } from "@/db/admin-queries";
 import { requireAdmin } from "@/lib/auth";
 import { isStudioDate, shiftDate } from "@/lib/admin-calendar";
-import { formatStudio, studioNoon, studioToday } from "@/lib/dates";
+import { MAX_BOOKINGS_PER_DAY } from "@/lib/config";
+import { formatStudio, studioToday } from "@/lib/dates";
+import { formatDay, type Dict } from "@/lib/i18n";
+import { getT } from "@/lib/locale";
 import { daySlots } from "@/lib/slots";
 import type { Booking } from "@/db/schema";
-import { ConfirmButton } from "./confirm-button";
+import { ConfirmButton } from "@/components/confirm-button";
 
-const STATUS_STYLE: Record<Booking["status"], { label: string; cls: string }> = {
-  confirmed: { label: "Booked", cls: "bg-brand-100 text-brand-800" },
-  arrived: { label: "Arrived", cls: "bg-emerald-100 text-emerald-800" },
-  no_show: { label: "No-show", cls: "bg-amber-100 text-amber-800" },
-  cancelled: { label: "Cancelled", cls: "bg-slate-100 text-slate-600" },
+type T = Dict["day"];
+
+const STATUS_STYLE: Record<Booking["status"], string> = {
+  confirmed: "bg-brand-100 text-brand-800",
+  arrived: "bg-emerald-100 text-emerald-800",
+  no_show: "bg-amber-100 text-amber-800",
+  cancelled: "bg-slate-100 text-slate-600",
 };
 
 async function DayView({ searchParams }: PageProps<"/admin">) {
   await connection();
   await requireAdmin();
+  const { locale, t: all } = await getT();
+  const t = all.day;
   const { date: raw } = await searchParams;
   const today = studioToday();
   const date = isStudioDate(raw) ? raw : today;
@@ -29,28 +36,35 @@ async function DayView({ searchParams }: PageProps<"/admin">) {
   const cancelled = rows.filter((b) => b.status === "cancelled");
   const slots = daySlots(date, { bookedStarts: active.map((b) => b.startsAt), closures: activity.closures });
 
+  const full = active.length >= MAX_BOOKINGS_PER_DAY;
+
   return (
-    <div>
+    <div lang={locale}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="mr-auto w-full sm:w-auto">
-          <h1 className="text-xl font-semibold">{formatStudio(studioNoon(date), "EEEE, d MMMM yyyy")}</h1>
+          <h1 className="text-xl font-semibold">{formatDay(locale, date, "long")}</h1>
           <p className="text-sm text-muted">
-            {date === today ? "Today · " : ""}
-            {active.length} {active.length === 1 ? "visit" : "visits"} booked
+            {date === today ? `${t.today} · ` : ""}
+            {t.visitsBooked(active.length, MAX_BOOKINGS_PER_DAY)}
           </p>
+          {full && (
+            <p className="mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">
+              {t.dayFull}
+            </p>
+          )}
         </div>
-        <DayLink date={shiftDate(date, -1)} label="‹ Prev" />
-        {date !== today && <DayLink date={today} label="Today" />}
-        <DayLink date={shiftDate(date, 1)} label="Next ›" />
+        <DayLink date={shiftDate(date, -1)} label={t.prev} />
+        {date !== today && <DayLink date={today} label={t.today} />}
+        <DayLink date={shiftDate(date, 1)} label={t.next} />
         <form action="/admin" className="flex items-center">
           <input
             type="date"
             name="date"
             defaultValue={date}
-            aria-label="Go to date"
+            aria-label={t.goToDate}
             className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
           />
-          <button className="ml-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm hover:bg-brand-50">Go</button>
+          <button className="ml-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm hover:bg-brand-50">{t.go}</button>
         </form>
       </div>
 
@@ -61,9 +75,9 @@ async function DayView({ searchParams }: PageProps<"/admin">) {
             <li key={slot.hour} className="flex gap-4 px-4 py-3">
               <div className="w-14 shrink-0 pt-0.5 text-sm font-semibold tabular-nums">{slot.label}</div>
               {booking ? (
-                <BookingCard booking={booking} date={date} />
+                <BookingCard booking={booking} date={date} t={t} />
               ) : (
-                <p className="text-sm text-slate-400">{slot.status === "closed" ? "Closed" : "Free"}</p>
+                <p className="text-sm text-slate-400">{slot.status === "closed" ? t.closed : slot.status === "full" ? t.full : t.free}</p>
               )}
             </li>
           );
@@ -72,7 +86,7 @@ async function DayView({ searchParams }: PageProps<"/admin">) {
 
       {cancelled.length > 0 && (
         <section className="mt-6">
-          <h2 className="mb-2 text-sm font-semibold text-muted">Cancelled</h2>
+          <h2 className="mb-2 text-sm font-semibold text-muted">{t.cancelledHeading}</h2>
           <ul className="divide-y divide-brand-100 rounded-2xl border border-brand-100 bg-white">
             {cancelled.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
@@ -81,7 +95,7 @@ async function DayView({ searchParams }: PageProps<"/admin">) {
                 <span className="text-muted">@{b.instagram}</span>
                 {!active.some((a) => a.startsAt.getTime() === b.startsAt.getTime()) && (
                   <span className="ml-auto">
-                    <StatusButton id={b.id} date={date} status="confirmed" label="Restore" />
+                    <StatusButton id={b.id} date={date} status="confirmed" label={t.restore} />
                   </span>
                 )}
               </li>
@@ -93,22 +107,23 @@ async function DayView({ searchParams }: PageProps<"/admin">) {
   );
 }
 
-function BookingCard({ booking, date }: { booking: Booking; date: string }) {
-  const style = STATUS_STYLE[booking.status];
+function BookingCard({ booking, date, t }: { booking: Booking; date: string; t: T }) {
   const wa = booking.phone.replace(/^\+/, "");
   return (
     <div className="flex flex-1 flex-wrap items-start gap-x-6 gap-y-2">
       <div className="min-w-48 flex-1">
         <div className="flex items-center gap-2">
           <span className="font-semibold">{booking.name}</span>
-          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${style.cls}`}>{style.label}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[booking.status]}`}>
+            {t.status[booking.status]}
+          </span>
         </div>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <a href={`tel:${booking.phone}`} className="text-brand-700 hover:underline">
             {booking.phone}
           </a>
           <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">
-            WhatsApp
+            {t.whatsapp}
           </a>
           <a
             href={`https://instagram.com/${booking.instagram}`}
@@ -121,16 +136,16 @@ function BookingCard({ booking, date }: { booking: Booking; date: string }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        {booking.status !== "arrived" && <StatusButton id={booking.id} date={date} status="arrived" label="Arrived" />}
-        {booking.status !== "no_show" && <StatusButton id={booking.id} date={date} status="no_show" label="No-show" />}
-        {booking.status !== "confirmed" && <StatusButton id={booking.id} date={date} status="confirmed" label="Undo" />}
+        {booking.status !== "arrived" && <StatusButton id={booking.id} date={date} status="arrived" label={t.arrived} />}
+        {booking.status !== "no_show" && <StatusButton id={booking.id} date={date} status="no_show" label={t.noShow} />}
+        {booking.status !== "confirmed" && <StatusButton id={booking.id} date={date} status="confirmed" label={t.undo} />}
         <StatusButton
           id={booking.id}
           date={date}
           status="cancelled"
-          label="Cancel"
+          label={t.cancel}
           danger
-          confirm={`Cancel ${booking.name}'s booking at ${formatStudio(booking.startsAt, "HH:mm")}? The hour opens up for others.`}
+          confirm={t.confirmCancel(booking.name, formatStudio(booking.startsAt, "HH:mm"))}
         />
       </div>
     </div>

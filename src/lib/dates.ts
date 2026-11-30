@@ -1,5 +1,5 @@
 import { TZDate } from "@date-fns/tz";
-import { addDays, format } from "date-fns";
+import { addDays, format, type FormatOptions } from "date-fns";
 import { MAX_DAYS_AHEAD, MIN_DAYS_AHEAD, TIMEZONE } from "./config";
 
 /** A calendar date in the studio's timezone, formatted YYYY-MM-DD. */
@@ -35,8 +35,8 @@ export function slotStart(date: StudioDate, hour: number): Date {
 }
 
 /** Format a UTC instant in Malaysia time, e.g. formatStudio(d, "EEEE, d MMMM"). */
-export function formatStudio(d: Date, pattern: string): string {
-  return format(new TZDate(d, TIMEZONE), pattern);
+export function formatStudio(d: Date, pattern: string, options?: FormatOptions): string {
+  return format(new TZDate(d, TIMEZONE), pattern, options);
 }
 
 /** Midday of a studio date, handy for formatting the date itself. */

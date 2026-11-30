@@ -5,11 +5,14 @@ import { connection } from "next/server";
 import { MonthCalendar } from "@/components/month-calendar";
 import { VisitSummary } from "@/components/visit-summary";
 import { getWindowFacts } from "@/db/queries";
-import { bookableRange, formatStudio, isBookableDate, studioNoon } from "@/lib/dates";
+import { bookableRange, isBookableDate } from "@/lib/dates";
+import { formatDay } from "@/lib/i18n";
+import { getT } from "@/lib/locale";
 import { availableDates, availableSlots } from "@/lib/slots";
 
 async function HomeContent({ searchParams }: PageProps<"/">) {
   await connection();
+  const { locale, t } = await getT();
   const params = await searchParams;
   const now = new Date();
   const { first, last } = bookableRange(now);
@@ -24,21 +27,21 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
   const slots = date ? availableSlots(date, facts, now) : [];
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
+    <main lang={locale} className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
       <div className="grid overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm md:grid-cols-[240px_1fr]">
         <aside className="border-b border-brand-100 p-6 md:border-r md:border-b-0">
-          <VisitSummary />
+          <VisitSummary t={t.visit} />
         </aside>
         <section className="grid gap-6 p-6 sm:grid-cols-[1fr_180px]">
           <div>
-            <h2 className="mb-4 text-lg font-semibold">Select a date &amp; time</h2>
-            <MonthCalendar month={month} minMonth={minMonth} maxMonth={maxMonth} available={available} selected={date} />
-            <p className="mt-4 text-xs text-muted">Book from tomorrow up to 30 days ahead.</p>
+            <h2 className="mb-4 text-lg font-semibold">{t.home.heading}</h2>
+            <MonthCalendar month={month} minMonth={minMonth} maxMonth={maxMonth} available={available} selected={date} locale={locale} t={t.calendar} />
+            <p className="mt-4 text-xs text-muted">{t.home.window}</p>
           </div>
           <div>
             {date ? (
               <>
-                <h3 className="mb-3 text-sm font-medium">{formatStudio(studioNoon(date), "EEEE, d MMMM")}</h3>
+                <h3 className="mb-3 text-sm font-medium">{formatDay(locale, date, "dayMonth")}</h3>
                 {slots.length > 0 ? (
                   <ul className="grid grid-cols-3 gap-2 sm:max-h-[26rem] sm:grid-cols-1 sm:overflow-y-auto sm:pr-1">
                     {slots.map((s) => (
@@ -53,16 +56,16 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-muted">No times left on this day. Please pick another.</p>
+                  <p className="text-sm text-muted">{t.home.noTimes}</p>
                 )}
               </>
             ) : available.size === 0 ? (
               <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">
-                We&apos;re fully booked for the next 30 days. New times open every day, so please check back soon.
+                {t.home.fullyBooked}
               </p>
             ) : (
               <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">
-                Pick a highlighted day to see open times.
+                {t.home.pickDay}
               </p>
             )}
           </div>

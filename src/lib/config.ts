@@ -15,6 +15,9 @@ export const CLOSE_HOUR = 21;
 /** Fixed one-hour slots, one customer per slot. */
 export const SLOT_MINUTES = 60;
 
+/** At most this many bookings a day; once reached, the day stops taking bookings. */
+export const MAX_BOOKINGS_PER_DAY = 5;
+
 /** Earliest bookable day is tomorrow; latest is 30 days ahead. */
 export const MIN_DAYS_AHEAD = 1;
 export const MAX_DAYS_AHEAD = 30;

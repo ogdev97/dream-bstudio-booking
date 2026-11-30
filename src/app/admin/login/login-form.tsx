@@ -3,13 +3,13 @@
 import { useActionState } from "react";
 import { signIn, type SignInState } from "../actions";
 
-export function LoginForm() {
+export function LoginForm({ t }: { t: { key: string; submit: string; submitting: string } }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, {});
   return (
     <form action={action} className="space-y-4">
       <div>
         <label htmlFor="key" className="mb-1 block text-sm font-medium">
-          User key
+          {t.key}
         </label>
         <input
           id="key"
@@ -32,7 +32,7 @@ export function LoginForm() {
         disabled={pending}
         className="w-full rounded-full bg-brand-600 px-6 py-3 font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
       >
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? t.submitting : t.submit}
       </button>
     </form>
   );

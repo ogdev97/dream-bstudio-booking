@@ -1,20 +1,21 @@
 import { CLOSE_HOUR, OPEN_HOUR, STUDIO_NAME } from "@/lib/config";
+import type { Dict } from "@/lib/i18n";
 import { hourLabel } from "@/lib/slots";
 
-export function VisitSummary({ children }: { children?: React.ReactNode }) {
+export function VisitSummary({ t, children }: { t: Dict["visit"]; children?: React.ReactNode }) {
   return (
     <div className="space-y-3">
       <p className="text-sm font-medium text-brand-600">{STUDIO_NAME}</p>
-      <h1 className="text-2xl font-semibold tracking-tight">Studio visit</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
       <ul className="space-y-2 text-sm text-muted">
         <li className="flex items-center gap-2">
-          <ClockIcon /> 1 hour
+          <ClockIcon /> {t.duration}
         </li>
         <li className="flex items-center gap-2">
-          <CalendarIcon /> Open daily {hourLabel(OPEN_HOUR)} to {hourLabel(CLOSE_HOUR)}
+          <CalendarIcon /> {t.openDaily(hourLabel(OPEN_HOUR), hourLabel(CLOSE_HOUR))}
         </li>
         <li className="flex items-center gap-2">
-          <GlobeIcon /> Malaysia time (GMT+8)
+          <GlobeIcon /> {t.timezone}
         </li>
       </ul>
       {children}

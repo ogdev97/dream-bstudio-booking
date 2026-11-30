@@ -27,19 +27,20 @@ export function normalizeInstagram(input: string): string | null {
   return handle;
 }
 
+/** Issue messages are keys of Dict["formErrors"]; the action translates them. */
 export const bookingInput = z.object({
   date: z.iso.date(),
   hour: z.coerce
     .number()
     .int()
-    .refine((h) => SLOT_START_HOURS.includes(h), "Pick one of the listed times."),
-  name: z.string().trim().min(2, "Please enter your name.").max(80, "That name is too long."),
+    .refine((h) => SLOT_START_HOURS.includes(h), "slotUnavailable"),
+  name: z.string().trim().min(2, "nameRequired").max(80, "nameTooLong"),
   phone: z
     .string()
     .transform((v, ctx) => {
       const phone = normalizeMyPhone(v);
       if (!phone) {
-        ctx.addIssue({ code: "custom", message: "Enter a Malaysian phone number, e.g. 012-345 6789." });
+        ctx.addIssue({ code: "custom", message: "phoneInvalid" });
         return z.NEVER;
       }
       return phone;
@@ -49,7 +50,7 @@ export const bookingInput = z.object({
     .transform((v, ctx) => {
       const handle = normalizeInstagram(v);
       if (!handle) {
-        ctx.addIssue({ code: "custom", message: "Enter your Instagram username, e.g. @dreamb.studio." });
+        ctx.addIssue({ code: "custom", message: "instagramInvalid" });
         return z.NEVER;
       }
       return handle;
