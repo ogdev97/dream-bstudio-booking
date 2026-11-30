@@ -42,6 +42,19 @@ pnpm dev                     # http://localhost:3000
 - `src/db/schema.ts`: `bookings`, `closures`, `login_attempts` tables
 - `drizzle/`: SQL migrations
 
+## Admin portal
+
+Staff sign in at `/admin` with a user key.
+
+1. Run `pnpm admin:new-key`. It prints a key (keep it private) and an `ADMIN_KEY_HASH` value.
+2. Add `ADMIN_KEY_HASH` in Vercel → Settings → Environment Variables, then redeploy.
+3. Sign in at `/admin/login` with the key. Sessions last 12 hours. Five wrong keys from one IP lock sign-in for 10 minutes.
+
+To replace a lost key, run the script again and update `ADMIN_KEY_HASH`; this also signs out every session.
+
+- **Day view** (`/admin`): the day's 12 hours with each booking's name, phone (call or WhatsApp) and Instagram; mark Arrived, No-show or Cancel. Refreshes every minute.
+- **Calendar** (`/admin/calendar`): booking counts per day; close or reopen a whole day or single hours. Closed times disappear from the booking page at once.
+
 ## Local database
 
 Any Postgres works locally (the app uses the `postgres` driver). In production use Neon's **pooled** connection string as `DATABASE_URL`.
