@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { updateBookingStatus } from "../actions";
+import { toggleHour, updateBookingStatus } from "../actions";
 import { getDayBookings, getRangeActivity } from "@/db/admin-queries";
 import { requireAdmin } from "@/lib/auth";
 import { isStudioDate, shiftDate } from "@/lib/admin-calendar";
@@ -37,6 +37,10 @@ async function DayView({ searchParams }: PageProps<"/admin">) {
   const slots = daySlots(date, { bookedStarts: active.map((b) => b.startsAt), closures: activity.closures });
 
   const full = active.length >= MAX_BOOKINGS_PER_DAY;
+  const dayClosed = activity.closures.some((c) => c.slotHour === null);
+  const closedHours = new Set(activity.closures.map((c) => c.slotHour));
+  // Bookings made before the opening hours changed still need to show up.
+  const outsideHours = active.filter((b) => !slots.some((s) => s.startsAt.getTime() === b.startsAt.getTime()));
 
   return (
     <div lang={locale}>
@@ -77,12 +81,39 @@ async function DayView({ searchParams }: PageProps<"/admin">) {
               {booking ? (
                 <BookingCard booking={booking} date={date} t={t} />
               ) : (
-                <p className="text-sm text-slate-400">{slot.status === "closed" ? t.closed : slot.status === "full" ? t.full : t.free}</p>
+                <div className="flex flex-1 items-center justify-between gap-3">
+                  <p className={`text-sm ${slot.status === "closed" ? "font-medium text-slate-600" : "text-slate-400"}`}>
+                    {slot.status === "closed" ? t.closed : slot.status === "full" ? t.full : t.free}
+                  </p>
+                  {!dayClosed && (
+                    <form action={toggleHour}>
+                      <input type="hidden" name="date" value={date} />
+                      <input type="hidden" name="hour" value={slot.hour} />
+                      <input type="hidden" name="closed" value={String(!closedHours.has(slot.hour))} />
+                      <button
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                          closedHours.has(slot.hour)
+                            ? "border-brand-200 text-brand-700 hover:bg-brand-50"
+                            : "border-slate-300 text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        {closedHours.has(slot.hour) ? t.reopenHour : t.closeHour}
+                      </button>
+                    </form>
+                  )}
+                </div>
               )}
             </li>
           );
         })}
+        {outsideHours.map((b) => (
+          <li key={b.id} className="flex gap-4 bg-amber-50 px-4 py-3">
+            <div className="w-14 shrink-0 pt-0.5 text-sm font-semibold tabular-nums">{formatStudio(b.startsAt, "HH:mm")}</div>
+            <BookingCard booking={b} date={date} t={t} />
+          </li>
+        ))}
       </ol>
+      {dayClosed && <p className="mt-2 text-xs text-muted">{t.dayClosedNote}</p>}
 
       {cancelled.length > 0 && (
         <section className="mt-6">

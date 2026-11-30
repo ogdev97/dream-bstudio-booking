@@ -2,7 +2,7 @@
 
 A simple booking app for Dream.B Studio. Customers book a one-hour visit; the studio sees every booking at `/admin`.
 
-- Open 09:00 to 21:00 daily, Malaysia time (Asia/Kuala_Lumpur)
+- Open 12:00 to 21:00 daily (9 one-hour slots, last one 20:00), Malaysia time (Asia/Kuala_Lumpur)
 - Fixed one-hour slots, one customer per slot
 - Bookable from tomorrow up to 30 days ahead
 - Customers give name, phone and Instagram username

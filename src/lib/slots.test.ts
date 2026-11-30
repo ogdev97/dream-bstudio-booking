@@ -6,22 +6,22 @@ const now = new Date("2026-11-30T07:00:00Z"); // 15:00 Monday 30 Nov in KL
 const empty = { bookedStarts: [], closures: [] };
 
 describe("daySlots", () => {
-  it("lists 12 free hours on an open day", () => {
+  it("lists 9 free hours on an open day", () => {
     const slots = daySlots("2026-12-05", empty);
-    expect(slots).toHaveLength(12);
+    expect(slots).toHaveLength(9);
     expect(slots.every((s) => s.status === "free")).toBe(true);
-    expect(slots[0].label).toBe("09:00");
-    expect(slots[11].label).toBe("20:00");
+    expect(slots[0].label).toBe("12:00");
+    expect(slots[8].label).toBe("20:00");
   });
 
   it("marks booked and closed hours", () => {
     const slots = daySlots("2026-12-05", {
       bookedStarts: [slotStart("2026-12-05", 14)],
-      closures: [{ date: "2026-12-05", slotHour: 10 }],
+      closures: [{ date: "2026-12-05", slotHour: 16 }],
     });
     expect(slots.find((s) => s.hour === 14)?.status).toBe("booked");
-    expect(slots.find((s) => s.hour === 10)?.status).toBe("closed");
-    expect(slots.filter((s) => s.status === "free")).toHaveLength(10);
+    expect(slots.find((s) => s.hour === 16)?.status).toBe("closed");
+    expect(slots.filter((s) => s.status === "free")).toHaveLength(7);
   });
 
   it("closes every hour when the whole day is closed", () => {
@@ -42,13 +42,13 @@ describe("availableSlots", () => {
   it("returns nothing for today or past the 30-day window", () => {
     expect(availableSlots("2026-11-30", empty, now)).toEqual([]);
     expect(availableSlots("2026-12-31", empty, now)).toEqual([]);
-    expect(availableSlots("2026-12-01", empty, now)).toHaveLength(12);
+    expect(availableSlots("2026-12-01", empty, now)).toHaveLength(9);
   });
 });
 
 describe("availableDates", () => {
   it("covers tomorrow through day 30, skipping full or closed days", () => {
-    const full = Array.from({ length: 12 }, (_, i) => slotStart("2026-12-02", 9 + i));
+    const full = Array.from({ length: 9 }, (_, i) => slotStart("2026-12-02", 12 + i));
     const dates = availableDates(
       { bookedStarts: full, closures: [{ date: "2026-12-03", slotHour: null }] },
       now,
@@ -69,19 +69,19 @@ describe("studioDateOf", () => {
 });
 
 describe("daily booking limit", () => {
-  const fiveBooked = { bookedStarts: [9, 10, 11, 12, 13].map((h) => slotStart("2026-12-05", h)), closures: [] };
+  const fiveBooked = { bookedStarts: [12, 13, 14, 15, 16].map((h) => slotStart("2026-12-05", h)), closures: [] };
 
   it("marks the remaining hours full once a day has 5 bookings", () => {
     const slots = daySlots("2026-12-05", fiveBooked);
     expect(slots.filter((s) => s.status === "booked")).toHaveLength(5);
-    expect(slots.filter((s) => s.status === "full")).toHaveLength(7);
+    expect(slots.filter((s) => s.status === "full")).toHaveLength(4);
     expect(availableSlots("2026-12-05", fiveBooked, now)).toEqual([]);
     expect(availableDates(fiveBooked, now).has("2026-12-05")).toBe(false);
   });
 
   it("keeps a day with 4 bookings open, and other days unaffected", () => {
     const four = { bookedStarts: fiveBooked.bookedStarts.slice(0, 4), closures: [] };
-    expect(availableSlots("2026-12-05", four, now)).toHaveLength(8);
-    expect(availableSlots("2026-12-06", fiveBooked, now)).toHaveLength(12);
+    expect(availableSlots("2026-12-05", four, now)).toHaveLength(5);
+    expect(availableSlots("2026-12-06", fiveBooked, now)).toHaveLength(9);
   });
 });

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   applicationName: APP_NAME,
   openGraph: {
     title: APP_NAME,
-    description: "Pick a day and time to visit Dream.B Studio. Open daily 09:00 to 21:00.",
+    description: "Pick a day and time to visit Dream.B Studio. Open daily 12:00 to 21:00.",
     siteName: APP_NAME,
     type: "website",
     locale: "en_MY",
