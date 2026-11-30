@@ -8,6 +8,7 @@ import { isStudioDate, shiftDate } from "@/lib/admin-calendar";
 import { formatStudio, studioNoon, studioToday } from "@/lib/dates";
 import { daySlots } from "@/lib/slots";
 import type { Booking } from "@/db/schema";
+import { ConfirmButton } from "./confirm-button";
 
 const STATUS_STYLE: Record<Booking["status"], { label: string; cls: string }> = {
   confirmed: { label: "Booked", cls: "bg-brand-100 text-brand-800" },
@@ -78,6 +79,11 @@ async function DayView({ searchParams }: PageProps<"/admin">) {
                 <span className="w-14 font-semibold tabular-nums">{formatStudio(b.startsAt, "HH:mm")}</span>
                 <span className="text-muted line-through">{b.name}</span>
                 <span className="text-muted">@{b.instagram}</span>
+                {!active.some((a) => a.startsAt.getTime() === b.startsAt.getTime()) && (
+                  <span className="ml-auto">
+                    <StatusButton id={b.id} date={date} status="confirmed" label="Restore" />
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -118,7 +124,14 @@ function BookingCard({ booking, date }: { booking: Booking; date: string }) {
         {booking.status !== "arrived" && <StatusButton id={booking.id} date={date} status="arrived" label="Arrived" />}
         {booking.status !== "no_show" && <StatusButton id={booking.id} date={date} status="no_show" label="No-show" />}
         {booking.status !== "confirmed" && <StatusButton id={booking.id} date={date} status="confirmed" label="Undo" />}
-        <StatusButton id={booking.id} date={date} status="cancelled" label="Cancel" danger />
+        <StatusButton
+          id={booking.id}
+          date={date}
+          status="cancelled"
+          label="Cancel"
+          danger
+          confirm={`Cancel ${booking.name}'s booking at ${formatStudio(booking.startsAt, "HH:mm")}? The hour opens up for others.`}
+        />
       </div>
     </div>
   );
@@ -129,26 +142,29 @@ function StatusButton({
   status,
   label,
   danger,
+  confirm,
 }: {
   id: string;
   date: string;
   status: Booking["status"];
   label: string;
   danger?: boolean;
+  confirm?: string;
 }) {
+  const cls = `rounded-full border px-3 py-1 text-xs font-medium transition ${
+    danger ? "border-red-200 text-red-700 hover:bg-red-50" : "border-brand-200 text-brand-700 hover:bg-brand-50"
+  }`;
   return (
     <form action={updateBookingStatus}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value={status} />
-      <button
-        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-          danger
-            ? "border-red-200 text-red-700 hover:bg-red-50"
-            : "border-brand-200 text-brand-700 hover:bg-brand-50"
-        }`}
-      >
-        {label}
-      </button>
+      {confirm ? (
+        <ConfirmButton message={confirm} className={cls}>
+          {label}
+        </ConfirmButton>
+      ) : (
+        <button className={cls}>{label}</button>
+      )}
     </form>
   );
 }
