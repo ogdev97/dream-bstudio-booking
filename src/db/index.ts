@@ -1,11 +1,23 @@
 import "server-only";
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 import * as schema from "./schema";
 
-const url = process.env.DATABASE_URL;
-if (!url) {
-  throw new Error("DATABASE_URL is not set. Copy .env.example to .env.local and fill it in.");
-}
+type Db = ReturnType<typeof drizzle<typeof schema>>;
 
-export const db = drizzle(neon(url), { schema });
+const globalForDb = globalThis as unknown as { db?: Db };
+
+/**
+ * Lazily connect so builds and pages that never touch the database
+ * work without DATABASE_URL. Use Neon's *pooled* connection string in production.
+ */
+export function getDb(): Db {
+  if (globalForDb.db) return globalForDb.db;
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error("DATABASE_URL is not set. Copy .env.example to .env.local and fill it in.");
+  }
+  const client = postgres(url, { prepare: false, max: 1 });
+  globalForDb.db = drizzle(client, { schema });
+  return globalForDb.db;
+}

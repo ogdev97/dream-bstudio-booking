@@ -36,5 +36,12 @@ pnpm dev                     # http://localhost:3000
 
 - `src/lib/config.ts`: business rules (hours, slot length, booking window)
 - `src/lib/dates.ts`: Malaysia-time date helpers
+- `src/lib/slots.ts`: which hours are free, booked or closed
+- `src/lib/customer.ts`: phone and Instagram validation
+- `src/app/actions.ts`: `createBooking` server action
 - `src/db/schema.ts`: `bookings`, `closures`, `login_attempts` tables
 - `drizzle/`: SQL migrations
+
+## Local database
+
+Any Postgres works locally (the app uses the `postgres` driver). In production use Neon's **pooled** connection string as `DATABASE_URL`.
