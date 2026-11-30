@@ -1,6 +1,7 @@
 import "server-only";
-import { and, eq, gte, lt, ne } from "drizzle-orm";
+import { and, count, eq, gte, lt, ne, sql } from "drizzle-orm";
 import { addDays } from "date-fns";
+import { MAX_BOOKINGS_PER_DAY } from "@/lib/config";
 import { bookableRange, slotStart, type StudioDate } from "@/lib/dates";
 import type { DayFacts } from "@/lib/slots";
 import { getDb } from "./index";
@@ -36,10 +37,34 @@ export class SlotTakenError extends Error {
   }
 }
 
-export async function insertBooking(values: NewBooking) {
+export class DayFullError extends Error {
+  constructor() {
+    super("That day already has the maximum number of bookings.");
+  }
+}
+
+/**
+ * Insert a booking for a studio date. A per-day advisory lock makes the daily limit
+ * safe when several people book the same day at once; the unique index guards the hour.
+ */
+export async function insertBooking(date: StudioDate, values: NewBooking) {
   try {
-    const [row] = await getDb().insert(bookings).values(values).returning({ id: bookings.id });
-    return row;
+    return await getDb().transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"booking-day:" + date}))`);
+      const [{ n }] = await tx
+        .select({ n: count() })
+        .from(bookings)
+        .where(
+          and(
+            gte(bookings.startsAt, slotStart(date, 0)),
+            lt(bookings.startsAt, addDays(slotStart(date, 0), 1)),
+            ne(bookings.status, "cancelled"),
+          ),
+        );
+      if (n >= MAX_BOOKINGS_PER_DAY) throw new DayFullError();
+      const [row] = await tx.insert(bookings).values(values).returning({ id: bookings.id });
+      return row;
+    });
   } catch (err) {
     if (isUniqueViolation(err)) throw new SlotTakenError();
     throw err;

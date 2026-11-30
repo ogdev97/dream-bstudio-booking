@@ -6,6 +6,8 @@ A simple booking app for Dream.B Studio. Customers book a one-hour visit; the st
 - Fixed one-hour slots, one customer per slot
 - Bookable from tomorrow up to 30 days ahead
 - Customers give name, phone and Instagram username
+- At most 5 bookings a day (`MAX_BOOKINGS_PER_DAY`); a full day stops taking bookings until one is cancelled
+- English and Simplified Chinese, switched from the header (saved in a `lang` cookie; first visit follows the browser language). Text lives in `src/lib/i18n.ts`
 
 ## Stack
 
@@ -54,7 +56,7 @@ Staff sign in at `/admin` with a user key.
 To replace a lost key, run the script again and update `ADMIN_KEY_HASH`; this also signs out every session.
 
 - **Day view** (`/admin`): the day's 12 hours with each booking's name, phone (call or WhatsApp) and Instagram; mark Arrived, No-show or Cancel. Refreshes every minute.
-- **Calendar** (`/admin/calendar`): booking counts per day; close or reopen a whole day or single hours. Closed times disappear from the booking page at once.
+- **Calendar** (`/admin/calendar`): booking counts per day, with full days marked; click a day to close or reopen it or single hours (closing a day with bookings asks first), double-click to open its day view. Closed times disappear from the booking page at once.
 
 ## Local database
 

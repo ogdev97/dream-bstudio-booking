@@ -67,3 +67,21 @@ describe("studioDateOf", () => {
     expect(studioDateOf(new Date("2026-12-04T16:30:00Z"))).toBe("2026-12-05");
   });
 });
+
+describe("daily booking limit", () => {
+  const fiveBooked = { bookedStarts: [9, 10, 11, 12, 13].map((h) => slotStart("2026-12-05", h)), closures: [] };
+
+  it("marks the remaining hours full once a day has 5 bookings", () => {
+    const slots = daySlots("2026-12-05", fiveBooked);
+    expect(slots.filter((s) => s.status === "booked")).toHaveLength(5);
+    expect(slots.filter((s) => s.status === "full")).toHaveLength(7);
+    expect(availableSlots("2026-12-05", fiveBooked, now)).toEqual([]);
+    expect(availableDates(fiveBooked, now).has("2026-12-05")).toBe(false);
+  });
+
+  it("keeps a day with 4 bookings open, and other days unaffected", () => {
+    const four = { bookedStarts: fiveBooked.bookedStarts.slice(0, 4), closures: [] };
+    expect(availableSlots("2026-12-05", four, now)).toHaveLength(8);
+    expect(availableSlots("2026-12-06", fiveBooked, now)).toHaveLength(12);
+  });
+});

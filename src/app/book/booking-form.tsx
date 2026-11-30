@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { createBooking, type BookingFormState } from "@/app/actions";
+import type { Dict } from "@/lib/i18n";
 
-export function BookingForm({ date, hour }: { date: string; hour: number }) {
+export function BookingForm({ date, hour, t }: { date: string; hour: number; t: Dict["form"] }) {
   const [state, action, pending] = useActionState<BookingFormState, FormData>(createBooking, {});
 
   return (
@@ -17,22 +18,22 @@ export function BookingForm({ date, hour }: { date: string; hour: number }) {
           {state.error}{" "}
           {state.slotGone && (
             <Link href={`/?date=${date}`} className="font-semibold underline">
-              Choose another time
+              {t.chooseAnother}
             </Link>
           )}
         </div>
       )}
 
       <Field
-        label="Name"
+        label={t.name}
         name="name"
         autoComplete="name"
-        placeholder="Your name"
+        placeholder={t.namePlaceholder}
         defaultValue={state.values?.name}
         error={state.fieldErrors?.name}
       />
       <Field
-        label="Phone number"
+        label={t.phone}
         name="phone"
         type="tel"
         autoComplete="tel"
@@ -42,7 +43,7 @@ export function BookingForm({ date, hour }: { date: string; hour: number }) {
         error={state.fieldErrors?.phone}
       />
       <Field
-        label="Instagram username"
+        label={t.instagram}
         name="instagram"
         autoComplete="off"
         autoCapitalize="none"
@@ -56,7 +57,7 @@ export function BookingForm({ date, hour }: { date: string; hour: number }) {
         disabled={pending}
         className="w-full rounded-full bg-brand-600 px-6 py-3 font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
       >
-        {pending ? "Booking…" : "Confirm booking"}
+        {pending ? t.submitting : t.submit}
       </button>
     </form>
   );

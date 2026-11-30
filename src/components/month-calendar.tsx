@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { addMonths, format, getDay, getDaysInMonth } from "date-fns";
 import type { StudioDate } from "@/lib/dates";
-
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+import { formatDay, type Dict, type Locale } from "@/lib/i18n";
 
 type Props = {
   /** "YYYY-MM" */
@@ -11,9 +10,11 @@ type Props = {
   maxMonth: string;
   available: Set<StudioDate>;
   selected?: StudioDate;
+  locale: Locale;
+  t: Dict["calendar"];
 };
 
-export function MonthCalendar({ month, minMonth, maxMonth, available, selected }: Props) {
+export function MonthCalendar({ month, minMonth, maxMonth, available, selected, locale, t }: Props) {
   const [y, m] = month.split("-").map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
   const offset = (getDay(first) + 6) % 7; // Monday first
@@ -24,16 +25,16 @@ export function MonthCalendar({ month, minMonth, maxMonth, available, selected }
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <MonthLink month={prev} enabled={prev >= minMonth} label="Previous month">
+        <MonthLink month={prev} enabled={prev >= minMonth} label={t.prevMonth}>
           ‹
         </MonthLink>
-        <h2 className="font-semibold">{format(first, "MMMM yyyy")}</h2>
-        <MonthLink month={next} enabled={next <= maxMonth} label="Next month">
+        <h2 className="font-semibold">{formatDay(locale, `${month}-01`, "month")}</h2>
+        <MonthLink month={next} enabled={next <= maxMonth} label={t.nextMonth}>
           ›
         </MonthLink>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted">
-        {WEEKDAYS.map((d) => (
+        {t.weekdays.map((d) => (
           <div key={d} className="py-1">
             {d}
           </div>
@@ -60,7 +61,7 @@ export function MonthCalendar({ month, minMonth, maxMonth, available, selected }
               href={`/?month=${month}&date=${date}`}
               scroll={false}
               aria-current={isSelected ? "date" : undefined}
-              aria-label={`${format(new Date(`${date}T00:00:00Z`), "EEEE d MMMM")}, has open times`}
+              aria-label={`${formatDay(locale, date, "dayMonth")}, ${t.hasOpenTimes}`}
               className={
                 isSelected
                   ? "grid aspect-square place-items-center rounded-full bg-brand-600 font-semibold text-white"
