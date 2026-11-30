@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/* Dream.B Studio Booking: light blue and white, kept simple. */
+@theme {
+  --color-brand-50: #f0f8ff;
+  --color-brand-100: #e0f0fe;
+  --color-brand-200: #bae2fd;
+  --color-brand-300: #7dccfc;
+  --color-brand-400: #38b2f8;
+  --color-brand-500: #0e97e9;
+  --color-brand-600: #0279c7;
+  --color-brand-700: #0360a1;
+  --color-brand-800: #075285;
+  --color-brand-900: #0c446e;
+  --color-ink: #0f2a3d;
+  --color-muted: #5b7083;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-brand-50);
+  color: var(--color-ink);
+}
