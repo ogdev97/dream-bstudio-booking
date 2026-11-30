@@ -11,7 +11,7 @@ import { MAX_BOOKINGS_PER_DAY } from "@/lib/config";
 import { studioToday } from "@/lib/dates";
 import { formatDay, type Dict, type Locale } from "@/lib/i18n";
 import { getT } from "@/lib/locale";
-import { daySlots } from "@/lib/slots";
+import { availableDates, daySlots } from "@/lib/slots";
 import { DayCellLink } from "./day-cell-link";
 
 type T = Dict["adminCal"];
@@ -30,6 +30,8 @@ async function CalendarView({ searchParams }: PageProps<"/admin/calendar">) {
   const last = format(addMonths(first, 1), "yyyy-MM") + "-01";
   const activity = await getRangeActivity(`${month}-01`, format(new Date(Date.parse(last) - 864e5), "yyyy-MM-dd"));
   const days = monthSummary(month, activity.activeStarts, activity.closures);
+  // Days customers can still book right now (inside the window, not closed, not full).
+  const bookable = availableDates({ bookedStarts: activity.activeStarts, closures: activity.closures });
   const offset = (getDay(first) + 6) % 7;
   const prev = format(addMonths(first, -1), "yyyy-MM");
   const next = format(addMonths(first, 1), "yyyy-MM");
@@ -58,13 +60,22 @@ async function CalendarView({ searchParams }: PageProps<"/admin/calendar">) {
             <div key={`pad-${i}`} />
           ))}
           {days.map((d) => (
-            <DayCell key={d.date} day={d} month={month} selected={d.date === selected} today={d.date === today} t={t} />
+            <DayCell
+              key={d.date}
+              day={d}
+              month={month}
+              selected={d.date === selected}
+              today={d.date === today}
+              bookable={bookable.has(d.date)}
+              t={t}
+            />
           ))}
         </div>
         <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-          <Legend cls="bg-brand-500" label={t.legendBookings} />
-          <Legend cls="bg-violet-500" label={t.legendFull} />
-          <Legend cls="bg-slate-300" label={t.legendClosed} />
+          <Legend cls="border border-emerald-300 bg-emerald-100" label={t.legendOpen} />
+          <Legend cls="border border-brand-300 bg-brand-100" label={t.legendBookings} />
+          <Legend cls="bg-slate-600" label={t.legendClosed} />
+          <Legend cls="border border-slate-200 bg-white" label={t.legendNotBookable} />
           <Legend cls="bg-amber-400" label={t.legendSomeHours} />
         </p>
         <p className="mt-2 text-xs text-muted">{t.hint}</p>
@@ -84,39 +95,62 @@ async function CalendarView({ searchParams }: PageProps<"/admin/calendar">) {
 function Legend({ cls, label }: { cls: string; label: string }) {
   return (
     <span>
-      <span className={`mr-1 inline-block size-2.5 rounded-full ${cls}`} />
+      <span className={`mr-1 inline-block size-3 rounded align-[-2px] ${cls}`} />
       {label}
     </span>
   );
 }
 
-function DayCell({ day, month, selected, today, t }: { day: DaySummary; month: string; selected: boolean; today: boolean; t: T }) {
+/** Colour of a day cell: dark gray when closed or full, blue with bookings, green when customers can book. */
+function dayTone(day: DaySummary, bookable: boolean): "closed" | "booked" | "open" | "none" {
+  if (day.closedAllDay || day.bookings >= MAX_BOOKINGS_PER_DAY) return "closed";
+  if (day.bookings > 0) return "booked";
+  return bookable ? "open" : "none";
+}
+
+const TONE_CLS = {
+  closed: "border-slate-700 bg-slate-600 text-white",
+  booked: "border-brand-300 bg-brand-100 text-brand-900 hover:border-brand-500",
+  open: "border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-500",
+  none: "border-slate-200 bg-white text-slate-400 hover:border-slate-300",
+} as const;
+
+function DayCell({
+  day,
+  month,
+  selected,
+  today,
+  bookable,
+  t,
+}: {
+  day: DaySummary;
+  month: string;
+  selected: boolean;
+  today: boolean;
+  bookable: boolean;
+  t: T;
+}) {
   const n = Number(day.date.slice(8));
-  const full = day.bookings >= MAX_BOOKINGS_PER_DAY;
+  const tone = dayTone(day, bookable);
+  const full = !day.closedAllDay && day.bookings >= MAX_BOOKINGS_PER_DAY;
   return (
     <DayCellLink
       href={`/admin/calendar?month=${month}&date=${day.date}`}
       dayViewHref={`/admin?date=${day.date}`}
       selected={selected}
-      className={`flex min-h-16 flex-col rounded-lg border p-1.5 text-left text-sm transition select-none ${
-        selected
-          ? "border-brand-600 ring-2 ring-brand-200"
-          : day.closedAllDay
-            ? "border-slate-200 bg-slate-100 text-slate-400"
-            : full
-              ? "border-violet-200 bg-violet-50"
-              : "border-brand-100 hover:border-brand-300"
+      className={`flex min-h-16 flex-col rounded-lg border p-1.5 text-left text-sm transition select-none ${TONE_CLS[tone]} ${
+        selected ? "ring-2 ring-brand-600 ring-offset-1" : ""
       }`}
     >
-      <span className={`font-semibold ${today ? "text-brand-600" : ""}`}>{n}</span>
+      <span className={`font-semibold ${today ? "underline decoration-2 underline-offset-2" : ""}`}>{n}</span>
       <span className="mt-auto flex flex-wrap items-center gap-1 text-xs">
         {day.closedAllDay && <span>{t.closed}</span>}
+        {full && <span className="hidden sm:inline">{t.full}</span>}
         {day.bookings > 0 && (
-          <span className={`rounded-full px-1.5 font-medium text-white ${full ? "bg-violet-500" : "bg-brand-500"}`}>
+          <span className={`rounded-full px-1.5 font-medium ${tone === "closed" ? "bg-white text-slate-700" : "bg-brand-500 text-white"}`}>
             {day.bookings}
           </span>
         )}
-        {full && !day.closedAllDay && <span className="hidden font-medium text-violet-700 sm:inline">{t.full}</span>}
         {!day.closedAllDay && day.closedHours > 0 && (
           <span className="rounded-full bg-amber-400 px-1.5 font-medium text-amber-950">{day.closedHours}h</span>
         )}

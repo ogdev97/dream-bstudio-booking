@@ -154,3 +154,26 @@ test("Chinese version: customer pages and admin switch languages and remember th
   await page.getByRole("button", { name: "Switch to English" }).click();
   await expect(page.getByText("1 of 5 visits booked")).toBeVisible();
 });
+
+test("admin calendar colours: green open, blue booked, dark gray closed or full", async ({ page }) => {
+  const month = day.slice(0, 7);
+  const prevDay = `${month}-${String(d - 1).padStart(2, "0")}`;
+  await sql`delete from bookings where starts_at >= ${slotStart(prevDay, 0)} and starts_at < ${slotStart(prevDay, 24)}`;
+  await sql`delete from closures where date = ${prevDay}`;
+  await signIn(page);
+  const cell = (date: string) => page.locator(`a[href="/admin/calendar?month=${month}&date=${date}"]`);
+
+  await page.goto(`/admin/calendar?month=${month}`);
+  await expect(cell(day)).toHaveClass(/bg-emerald-50/);
+
+  await seedBookings([14]);
+  await page.reload();
+  await expect(cell(day)).toHaveClass(/bg-brand-100/);
+
+  await sql`insert into closures (date, slot_hour) values (${prevDay}, null)`;
+  await seedBookings([9, 10, 11, 12]);
+  await page.reload();
+  await expect(cell(prevDay)).toHaveClass(/bg-slate-600/);
+  await expect(cell(day)).toHaveClass(/bg-slate-600/); // 5 bookings: full counts as closed
+  await sql`delete from closures where date = ${prevDay}`;
+});
