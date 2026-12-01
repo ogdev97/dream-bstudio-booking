@@ -115,6 +115,9 @@ const en = {
     cancelledHeading: "Cancelled",
     restore: "Restore",
     whatsapp: "WhatsApp",
+    closeHour: "Close hour",
+    reopenHour: "Reopen",
+    dayClosedNote: "This whole day is closed. Reopen it from the Calendar tab.",
   },
   adminCal: {
     legendOpen: "open for booking",
@@ -241,6 +244,9 @@ const zh: Dict = {
     cancelledHeading: "已取消",
     restore: "恢复",
     whatsapp: "WhatsApp",
+    closeHour: "关闭时段",
+    reopenHour: "重新开放",
+    dayClosedNote: "这天已全天关闭，请到“日历”页面重新开放。",
   },
   adminCal: {
     legendOpen: "可预约",

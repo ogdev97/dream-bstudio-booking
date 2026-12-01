@@ -8,8 +8,8 @@ const lateEvening = new Date("2026-11-30T15:30:00Z");
 const justAfterMidnight = new Date("2026-11-29T16:30:00Z");
 
 describe("config", () => {
-  it("has 12 one-hour slots from 09:00 to 20:00", () => {
-    expect(SLOT_START_HOURS).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  it("has 9 one-hour slots from 12:00 to 20:00", () => {
+    expect(SLOT_START_HOURS).toEqual([12, 13, 14, 15, 16, 17, 18, 19, 20]);
   });
 });
 
